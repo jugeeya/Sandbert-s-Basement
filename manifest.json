@@ -1,0 +1,22 @@
+{
+  "name": "Sandbert's Space",
+  "short_name": "Sandbert's Space",
+  "description": "Rivals 2 replay viewer",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1216",
+  "theme_color": "#0f1216",
+  "icons": [
+    { "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": { "application/x-rivals2-replay": [".rpl"] },
+      "icons": [{ "src": "images/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
