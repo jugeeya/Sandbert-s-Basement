@@ -242,6 +242,13 @@
   .hudind.coins { gap: 3px; }
   .hudind.coins .cdtxt { color: var(--text); font-weight: 700; font-size: 14px; }
   .cdicon.coin { width: 20px; height: 20px; }
+  /* Slade's equipment (WBP_Sla_CoinGimmick's EquipmentContainer): 40x40 icons with -4 left
+     padding, at the coin's scale (48 -> 20px); collapsed when not owned. A dimmed icon is
+     RenderOpacity 0.4 times ColorAndOpacity (0.1, 0.1, 0.1, 0.4) (CoinGimmick_Update). */
+  .cdicon.equip { width: auto; height: 17px; display: flex; padding-left: 2px; }
+  .cdicon.equip img { position: static; flex: none; width: 17px; height: 17px; margin-left: -2px; }
+  .cdicon.equip img[hidden] { display: none; }
+  .cdicon.equip img.off { filter: brightness(0.1); opacity: 0.16; }
   /* Galvan's drill (DrillGimmick): white at 1.1 when on, 0.031 grey at 1.0 when off */
   .cdicon.toggle { width: 24px; height: 24px; }
   .cdicon.toggle img.icon { filter: brightness(0.19); }
@@ -658,7 +665,8 @@
       charges next to the rewind icon. Maypul and Olympia get their &ldquo;Tether:&rdquo; and &ldquo;Dash:&rdquo;
       button prompts, and Slade his coin count. The prompts are bright when the game would show them and dimmed when it would hide them (the game
       shows the player&rsquo;s own buttons; the replay doesn&rsquo;t have them). Hover over any of them for what
-      it shows.</li>
+      it shows. Slade&rsquo;s count is followed by the items he has (earring, hook, boots, feather), as in his HUD:
+      the hook goes dark while his Zair is on cooldown, and the boots when he has no double jump left.</li>
   </ul>
 
   <h3>Teching and the tech timer</h3>
@@ -1257,7 +1265,20 @@ const COOLDOWN_HUD = {
   // sets BP_CoinText to FText::AsNumber(TreasureValue) (the culture's default number format; the
   // viewer uses the browser's) and plays BP_CoinGetAnim (more) or BP_CoinUseAnim (fewer).
   // WBP_Sla_CoinGimmick: the number right-aligned, then CoinImage (coin_pip_re, 48x48).
-  slade: { name: "Coins", dir: "Slade", coins: "treasure", icon: "coin_pip_re" },
+  // Its EquipmentContainer (above the coins in the game) holds BP_NItem, BP_WItem, BP_EItem and
+  // BP_SItem: slade_earth_icon, slade_hook_icon, slade_wing_icon, slade_feather_icon. The update
+  // shows each while EarthenEarringOwned / PirateHookOwned / WingedBootsOwned are set and while
+  // he has the PhoenixFeather status effect (the reflected IsEquipmentOwned(0..3) reads the same
+  // four), collapsed otherwise. The hook is dimmed unless Slade_CanZair (vtable +2648: hook owned,
+  // no Zair AttackCooldowns entry above 0, and an AttackData entry for Zair, which CD_Slade has);
+  // the boots unless RivalsCharacter_GetDoubleJumpsRemaining != 0 (Slade_GetMaxDoubleJumps,
+  // 1 + WingedBootsOwned, minus MovementData.DoubleJumpsPerformed). The names are the fields'.
+  slade: [{ name: "Coins", dir: "Slade", coins: "treasure", icon: "coin_pip_re" },
+    { name: "Equipment", dir: "Slade", equip: [
+      { col: "earring", icon: "slade_earth_icon", label: "Earthen Earring (EarthenEarringOwned)" },
+      { col: "hook", icon: "slade_hook_icon", label: "Pirate Hook (PirateHookOwned)", dim: "zair" },
+      { col: "boots", icon: "slade_wing_icon", label: "Winged Boots (WingedBootsOwned)", dim: "djump" },
+      { col: "feather", icon: "slade_feather_icon", label: "Phoenix Feather (PhoenixFeather status effect)" }] }],
   gouie: { name: "Big meter", dir: "Gouie", level: "big_meter", max: 2, outline: "gou_pip_outline", pips: ["gou_pip_1", "gou_pip_0"], paint: [1, 0] },
   lareina: { name: "Chair", move: "chair", dir: "LaReina", icons: ["lar_pip"], ready: 1.5, total: 180, chair: true },
   wrastor: { name: "Slipstream", move: "slipstream", dir: "Wrastor", icons: ["Wra_pip1", "Wra_pip3"], black: ["Wra_pip3"], ready: 1.6, total: 600, slipstream: true },
@@ -1320,6 +1341,9 @@ function cdSetup(card, c) {
       wrap.classList.add("coins");
       wrap.insertBefore(text, ring);     // the number, then the coin
       add(def.icon, "coinimg");
+    } else if (def.equip) {
+      ring.classList.add("equip");
+      e.items = def.equip.map((it) => { const img = add(it.icon); img.hidden = true; return img; });
     } else if (def.prompt) {
       ring.remove();
       wrap.classList.add("prompt");
@@ -1360,6 +1384,22 @@ function hudUpdate(c, e, f) {
     e.text.textContent = !s ? missing : s.count == null ? "?" : s.count.toLocaleString();
     tip = s && "Coins: " + (s.count == null ? "not in this frame" : s.count) + ". What the game's HUD shows (TreasureValue).";
     if (e.box.title !== (tip || missing)) e.box.title = tip || missing;
+    return;
+  } else if (d.equip) {
+    // the icon's own image can be gone (onerror removes it); the state is kept per item
+    const parts = [];
+    d.equip.forEach((it, i) => {
+      const img = e.items[i], st = s && s.items[i];
+      img.hidden = !(st && st.shown);
+      img.classList.toggle("off", !!(st && st.shown && it.dim && !st.bright));     // only the hook and boots dim
+      const t = st && st.shown ? it.label + (it.dim ? (st.bright ? ": bright" : ": dimmed") + " (" + st.why + ")" : "") : "";
+      if (img.title !== t) img.title = t;
+      if (st && st.shown) parts.push(t);
+    });
+    e.box.hidden = !!s && !parts.length;
+    e.text.textContent = s ? "" : missing;
+    tip = s ? "Equipment: " + (parts.length ? parts.join("; ") : "none") + ". What the game's HUD shows." : missing;
+    if (e.box.title !== tip) e.box.title = tip;
     return;
   } else if (d.prompt) {
     e.box.classList.toggle("on", !!(s && s.on));
@@ -1429,6 +1469,24 @@ function cooldownHudAt(c, def, f) {
   if (def.coins) {           // CoinGimmick: TreasureValue
     const col = c[def.coins];
     return col ? { count: Number.isInteger(col[f]) ? col[f] : null } : null;
+  }
+  if (def.equip) {           // CoinGimmick: the four equipment icons (see COOLDOWN_HUD above)
+    if (!c.feather) return null;      // JSONs from before these columns
+    const at = (k) => (c[k] ? c[k][f] : null);
+    const zair = Object.entries(R.attack_names || {}).filter(([, n]) => n === "Zair").map(([k]) => +k);
+    return { items: def.equip.map((it) => {
+      const shown = at(it.col) === 1;
+      if (!shown || !it.dim) return { shown };
+      if (it.dim === "zair") {     // Slade_CanZair
+        const cd = ((c.cooldowns && c.cooldowns[f]) || []).find(([a, n]) => zair.includes(a) && n > 0);
+        return cd ? { shown, bright: false, why: "Zair cooldown, " + cd[1] + " frames left" } : { shown, bright: true, why: "no Zair cooldown" };
+      }
+      // RivalsCharacter_GetDoubleJumpsRemaining: (1 + WingedBootsOwned) - DoubleJumpsPerformed
+      const used = at("djumps");
+      if (!Number.isInteger(used)) return { shown, bright: true, why: "DoubleJumpsPerformed not in this frame" };
+      const left = 2 - used;
+      return { shown, bright: left !== 0, why: left + " of 2 double jumps left" };
+    }) };
   }
   if (def.toggle) {          // DrillGimmick: Reinforced
     const col = c[def.toggle];

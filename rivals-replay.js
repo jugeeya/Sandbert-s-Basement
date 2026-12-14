@@ -1069,6 +1069,10 @@
         c.treasure = plain(v.TreasureValue);                                              // Slade's coins (as timeline.py)
         const se = plain(v.StatusEffects);
         c.mark = Array.isArray(se) ? (se.some((s) => isPlainObj(s) && s.StatusEffectName === "Mark") ? 1 : 0) : null;
+        // Slade's equipment icons (as timeline.py): the three Owned flags, and the PhoenixFeather
+        // status effect (only where the Owned fields exist)
+        c.earring = plain(v.EarthenEarringOwned); c.hook = plain(v.PirateHookOwned); c.boots = plain(v.WingedBootsOwned);
+        c.feather = c.earring == null || !Array.isArray(se) ? null : (se.some((s) => isPlainObj(s) && s.StatusEffectName === "PhoenixFeather") ? 1 : 0);
         c.hurt_info = (plain(v.HurtboxInfo) || []).filter(isPlainObj).map((h) => [h.HurtboxBoneName, h.HurtboxState, h.HurtboxActive ? 1 : 0]);
         const ih = plain(v.InputHistory) || {};
         c.inputs_down = ih.InputsDown;
@@ -1263,7 +1267,9 @@
           molten: c.molten ?? null, stamina: c.stamina ?? null,
           empowered: c.empowered == null ? null : (c.empowered ? 1 : 0),
           big_meter: c.big_meter ?? null, reinforced: c.reinforced == null ? null : (c.reinforced ? 1 : 0),
-          custom_status: c.custom_status || null, treasure: c.treasure ?? null };
+          custom_status: c.custom_status || null, treasure: c.treasure ?? null,
+          earring: c.earring == null ? null : (c.earring ? 1 : 0), hook: c.hook == null ? null : (c.hook ? 1 : 0),
+          boots: c.boots == null ? null : (c.boots ? 1 : 0), feather: c.feather ?? null };
         for (const [key, val] of Object.entries(extra)) if (val != null || key in col) put(key, val);
         const hi = c.hurt_info || [], cur = chars.get(c.entity);
         // as Python: hurt_names is the union of every name seen (first-seen order); each
