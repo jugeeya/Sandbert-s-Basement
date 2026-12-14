@@ -1024,7 +1024,11 @@
           // mesh (as timeline.py): animation, position, rotation, scale
           anim: plain(v.FrameStartAnimation) || null, anim_pos: plain(v.FrameStartAnimationPosition),
           mesh_pos: plain(v.FrameStartMeshTranslation), mesh_rot: plain(v.FrameStartMeshRotation), mesh_scale: plain(v.FrameStartMeshScale),
-          hits_remaining: plain(v.HitsRemaining) });      // hits left (Burnette's shield field)
+          hits_remaining: plain(v.HitsRemaining),        // hits left (Burnette's shield field)
+          // the HUD cooldown (as timeline.py): Slipstream.TotalSlipstreamTimer, Chair.CooldownTimer
+          hud_cd: plain(v.TotalSlipstreamTimer !== undefined ? v.TotalSlipstreamTimer : v.CooldownTimer),
+          // Maypul's and Olympia's HUD prompts (as timeline.py)
+          orig_owner: plain(v.OriginalOwnerRivalEntityIndex), marked: plain(v.Marked), tethered: plain(v.MaypulAlreadyTethered) });
       } else if (e.u16 >= 0 && "_SimulatedOrSpectatedPosition" in v) {
         const c = { slot: e.u16, character: name, entity: idx };
         // Forsburn's clones are character entities of their own; they name their owner
@@ -1041,6 +1045,8 @@
         c.hit_by = plain(get(v, ["HitData", "LastHitboxData", "LastHitboxPlayerIndex"]));
         c.dup_attack = plain(get(v, ["HitData", "DuplicateAttackCount"]));
         c.state_ints = plain(v.StateInts);   // as timeline.py: [2] = floorhug value in hitstun
+        // teching (as timeline.py, re_notes/hits/TECH.md)
+        c.tech_timer = plain(v.TechLockoutTimer); c.can_tech = plain(get(v, ["HitData", "bCanTechGround"]));
         // move list (as timeline.py): own attack, attack counter, entities touched, grab partner
         c.attack = plain(get(v, ["HitData", "Attack"])); c.attacks_performed = plain(v.AttacksPerformed);
         c.hit_list = plain(v.EntitiesHitDuringWindow); c.grab_partner = plain(get(v, ["HitData", "GrabPartnerEntityIndex"]));
@@ -1055,6 +1061,14 @@
         c.shield_charges = plain(v.ShieldFieldCharges); c.time_power = plain(v.TimePowerActive);
         c.overlays = plain(v.Overlays);   // colour flashes on the model (as timeline.py)
         c.rewinding = plain(v.bUsingRewindAttack);
+        c.chair_cd = plain(v.ChairCooldownTimer); c.can_chair = plain(v.CanSpawnChair);   // La Reina (as timeline.py)
+        c.molten = plain(v.MoltenChargeLevel);                                          // Loxodont (as timeline.py)
+        c.stamina = plain(v.StaminaRemaining); c.empowered = plain(v.Empowered);         // Fleet (as timeline.py)
+        c.big_meter = plain(v.BigMeter); c.reinforced = plain(v.Reinforced);              // Gouie, Galvan (as timeline.py)
+        c.custom_status = plain(get(v, ["HitData", "CustomStatusType"]));                 // Maypul's prompt (as timeline.py)
+        c.treasure = plain(v.TreasureValue);                                              // Slade's coins (as timeline.py)
+        const se = plain(v.StatusEffects);
+        c.mark = Array.isArray(se) ? (se.some((s) => isPlainObj(s) && s.StatusEffectName === "Mark") ? 1 : 0) : null;
         c.hurt_info = (plain(v.HurtboxInfo) || []).filter(isPlainObj).map((h) => [h.HurtboxBoneName, h.HurtboxState, h.HurtboxActive ? 1 : 0]);
         const ih = plain(v.InputHistory) || {};
         c.inputs_down = ih.InputsDown;
@@ -1189,6 +1203,11 @@
         cur.mrot.push(mr && mr.some((x) => Math.abs(x) > 0.05) ? mr.map((x) => rnd(x, 1)) : null);
         cur.msx.push(ms && ms[0] < 0 ? -1 : 1);
         if (cur.hits || a.hits_remaining != null) (cur.hits || (cur.hits = new Array(cur.x.length - 1).fill(null))).push(a.hits_remaining ?? null);
+        if (cur.cd || a.hud_cd != null) (cur.cd || (cur.cd = new Array(cur.x.length - 1).fill(null))).push(a.hud_cd ?? null);
+        // Maypul's and Olympia's HUD prompts (as compact.py)
+        if (cur.oowners || (a.orig_owner ?? null) !== (a.owner ?? null)) (cur.oowners || (cur.oowners = cur.owners.slice(0, -1))).push(a.orig_owner ?? null);
+        if (cur.marked || a.marked) (cur.marked || (cur.marked = new Array(cur.x.length - 1).fill(0))).push(a.marked == null ? null : (a.marked ? 1 : 0));
+        if (cur.tethered || a.tethered != null) (cur.tethered || (cur.tethered = new Array(cur.x.length - 1).fill(null))).push(a.tethered == null ? null : (a.tethered ? 1 : 0));
       }
       for (const c of f.characters) {
         // colour flashes: a new entry, or one whose countdown restarted
@@ -1216,11 +1235,14 @@
         put("kbx", rnd(kb[0], 3)); put("kby", rnd(kb[1], 3));
         put("hp_angle", num(c.hitpause_joy_angle)); put("hit_by", num(c.hit_by)); put("dup_attack", num(c.dup_attack));
         put("state_ints", Array.isArray(c.state_ints) ? c.state_ints.map((x) => Number.isInteger(x) ? x : null) : null);
+        put("tech_timer", Number.isInteger(c.tech_timer) ? c.tech_timer : null);
+        put("can_tech", typeof c.can_tech === "boolean" || typeof c.can_tech === "number" ? (c.can_tech ? 1 : 0) : null);
         put("attack", num(c.attack)); put("attacks_performed", num(c.attacks_performed));
         const hl = (Array.isArray(c.hit_list) ? c.hit_list : []).filter(isPlainObj).map((e) => e.EntityIndex ?? null);
         put("hit_list", hl.length ? hl : null); put("grab_partner", num(c.grab_partner));
         put("djumps", num(c.djumps)); put("airdodge", num(c.airdodge));
         put("air_counts", pairs(c.air_counts, "AttackCount")); put("cooldowns", pairs(c.cooldowns, "CooldownFramesRemaining"));
+        put("mark", c.mark ?? null);      // a "Mark" status effect, 1/0
         // Burnette (as compact.py): columns only for characters that have the fields
         const ai = isPlainObj(c.afterimage) ? c.afterimage : null;
         const aiOut = ai && (ai.AfterimageFramesRemaining || 0) > 0 ? [ai.AfterimageAttack ?? null,
@@ -1236,7 +1258,12 @@
           }
           if (!trails.length) trails = null;
         }
-        const extra = { afterimage: aiOut, trails, shield_charges: c.shield_charges ?? null, time_power: c.time_power ?? null, rewinding: c.rewinding ?? null };
+        const extra = { afterimage: aiOut, trails, shield_charges: c.shield_charges ?? null, time_power: c.time_power ?? null, rewinding: c.rewinding ?? null,
+          chair_cd: c.chair_cd ?? null, can_chair: c.can_chair == null ? null : (c.can_chair ? 1 : 0),
+          molten: c.molten ?? null, stamina: c.stamina ?? null,
+          empowered: c.empowered == null ? null : (c.empowered ? 1 : 0),
+          big_meter: c.big_meter ?? null, reinforced: c.reinforced == null ? null : (c.reinforced ? 1 : 0),
+          custom_status: c.custom_status || null, treasure: c.treasure ?? null };
         for (const [key, val] of Object.entries(extra)) if (val != null || key in col) put(key, val);
         const hi = c.hurt_info || [], cur = chars.get(c.entity);
         // as Python: hurt_names is the union of every name seen (first-seen order); each

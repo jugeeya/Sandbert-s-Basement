@@ -194,10 +194,96 @@
   .colpick button.reset { font-size: 12px; padding: 3px 8px; }
   .pchar { color: var(--muted); font-size: 12px; }
   .pdmg { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .stocks { display: flex; gap: 4px; margin-top: 2px; }
+  .stocks { display: flex; gap: 4px; margin-top: 2px; min-height: 9px; }   /* keeps its height at 0 stocks */
+  /* the game HUD's cooldown (cooldownHudAt): icon, a circle filling as it runs out, counter */
+  .cdhud { display: flex; align-items: center; gap: 12px; margin-top: 5px; font-size: 11px; color: var(--muted);
+    white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hudind { display: flex; align-items: center; gap: 6px; }
+  .cdhud[hidden] { display: none; }
+  /* layers as the widgets have them (WBP_Eta_IcicleGimmick and the others): orc_pip tinted
+     black behind (Border, BrushColor 0), the two rings (BP_CountdownTimerBase #333333 full,
+     BP_CountdownTimer white to the fill; m_CircularProgressBar, LineWidth 0.108), shown only on
+     cooldown (RivalsGimmickHud_SetBorderAlpha 1 / 0), then the icon. The icon ends
+     BP_DeactivateAnim at 0.031 linear grey (about sRGB 0.19), scale 1, and BP_ActivateAnim
+     white at the widget's scale (--ready). Sizes and the ring's start and direction are
+     approximate: the material graph isn't in the export. */
+  .cdicon { position: relative; flex: none; width: 30px; height: 30px; }
+  .cdicon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .cdicon img.disc { filter: brightness(0); }
+  .cdicon i { position: absolute; inset: 3px; border-radius: 50%; display: none;
+    background: conic-gradient(#fff var(--fill, 0deg), #333 0);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 78%, #000 80%);
+    mask: radial-gradient(circle closest-side, transparent 78%, #000 80%); }
+  .cdicon img.icon { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); transform: scale(var(--ready, 1.5)); }
+  .cdicon img.icon.black { filter: brightness(0); }
+  .hudind.on .cdicon i { display: block; }
+  .hudind.on .cdicon img.icon { transform: none; filter: brightness(0.19); }
+  .hudind.on .cdicon img.icon.black { filter: brightness(0); }
+  .hudind.on .cdtxt { color: var(--text); }
+  /* Loxodont's magma level: the outline black, pips at 0.031 linear grey (about sRGB 0.19)
+     unless lit (white), as WBP_Lox_Gimmick's animations end */
+  .cdicon.level { width: 24px; height: 24px; }
+  .hudind.on .cdicon.level i { display: none; }
+  /* Fleet's six arrows (ArrowGimmick): empty, lit, or the empowered one (the anim sheet, 5 frames) */
+  .cdicon.arrows { width: auto; height: 22px; display: flex; gap: 1px; }
+  .cdicon.arrows b { width: 16px; height: 22px; background: var(--empty) center / contain no-repeat; }
+  .cdicon.arrows b.lit { background-image: var(--lit); }
+  .cdicon.arrows b.emp { background: var(--sheet) 0 50% / 500% 100% no-repeat; animation: fleetemp 0.5s steps(5) infinite; }
+  @keyframes fleetemp { to { background-position-x: 125%; } }
+  .cdicon.level img.outline { filter: brightness(0); }
+  .cdicon.level img.pip { filter: brightness(0.19); }
+  .cdicon.level img.pip.lit { filter: none; }
+  /* Maypul's and Olympia's button prompt: the game hides it (collapsed) when it doesn't apply;
+     the viewer dims it instead so it can still be hovered */
+  .hudind.prompt .cdtxt { opacity: 0.35; }
+  .hudind.prompt.on .cdtxt { opacity: 1; color: var(--text); }
+  .hudind.prompt kbd { font: inherit; font-size: 10px; padding: 0 3px; border: 1px solid currentColor; border-radius: 3px; }
+  /* Slade's coins (WBP_Sla_CoinGimmick): the number, then the coin */
+  .hudind.coins { gap: 3px; }
+  .hudind.coins .cdtxt { color: var(--text); font-weight: 700; font-size: 14px; }
+  .cdicon.coin { width: 20px; height: 20px; }
+  /* Galvan's drill (DrillGimmick): white at 1.1 when on, 0.031 grey at 1.0 when off */
+  .cdicon.toggle { width: 24px; height: 24px; }
+  .cdicon.toggle img.icon { filter: brightness(0.19); }
+  .hudind.on .cdicon.toggle img.icon { filter: none; transform: scale(var(--ready, 1)); }
+  /* Burnette's shield-field pips (WBP_Bur_TimeGimmick ShieldContent, 48x48 scaled to 26) */
+  .cdicon.shield { width: 26px; height: 26px; }
+  .cdicon.shield img.back { filter: brightness(0); transform: scale(0.9); }
+  .cdicon.shield .pip { position: absolute; left: 25%; width: 50%; height: 50%; filter: brightness(0.19); }
+  .cdicon.shield .pip.lit { filter: none; }
+  .cdicon.shield img.c0 { top: auto; bottom: 0; transform: scaleY(-1); }
+  .cdicon.shield img.c3 { top: 0; }
+  .cdicon.shield b.pip { background: #fff; left: calc(50% - 6.8px); width: 13.5px; height: 3.25px; }
+  .cdicon.shield b.c1 { top: calc(50% - 1.6px + 1.1px); }
+  .cdicon.shield b.c2 { top: calc(50% - 1.6px - 1.1px); }
+  .hudind.on .cdicon.level img.pip.lit { filter: none; opacity: 1; }
+  .cdicon.level img { opacity: 1; }
   .stocks i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .pcard canvas { width: 168px; height: 84px; display: block; }
-  .pmid { min-width: 0; }
+  /* the cards share the row (equal widths between 420 and 640px, wrapping when they don't
+     fit) and the middle column takes what's left in the card, so the width comes from the
+     row, never from the text below the sticks */
+  .pcard { flex: 1 1 0; min-width: min(520px, 100%); max-width: 640px; }
+  /* full-screen 1080p (about 1920 wide) and up: two cards fill the row */
+  @media (min-width: 1600px) { .pcard { max-width: 860px; } }
+  .pmid { flex: 1 1 0; min-width: 168px; }              /* never narrower than the sticks */
+  /* the card's tech line (with the "techs" toggle): a bar for TechLockoutTimer with a mark at
+     20 (a tech needs more), then the text */
+  .pcard .tech { display: none; }
+  #hud.showtech .pcard .tech { display: flex; align-items: center; gap: 6px; }
+  .tmeter { position: relative; flex: none; width: 60px; height: 6px; border-radius: 3px; background: #11151a;
+    box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .tmeter::after { content: ""; position: absolute; left: 51.3%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+  .tmeter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); }
+  .tech.open .tmeter i { background: #7fd6ff; }
+  .tech.open .tt, .tech.teched .tt { color: #7fd6ff; }
+  .tech.kd .tt { color: #ff8f7a; }
+  .tech .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pinfo { max-width: 160px; }                          /* a long name is cut off with "…" */
+  .pname span, .pchar { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* narrower windows: no room kept on the right (it only balances the Move List button), so
+     two cards stay side by side down to about 1170px */
+  @media (min-width: 641px) and (max-width: 1300px) { #hud.hasmoves { padding-right: 16px; } }
   .btns { display: grid; grid-template-columns: repeat(3, auto); gap: 3px; }
   .btns span { font-size: 10px; padding: 2px 5px; border-radius: 4px; background: var(--btn);
     color: var(--muted); text-align: center; border: 1px solid transparent; min-width: 44px; }
@@ -216,8 +302,10 @@
     pointer-events: none; color: var(--muted); font-weight: normal; }
   .btns span.split:has(i.on) .ov { color: var(--text); font-weight: 600;   /* lit: readable over the lit quarter */
     text-shadow: 0 0 2px #0f1216, 0 0 2px #0f1216, 0 0 3px #0f1216; }
-  .anim { color: var(--muted); font-size: 11px; max-width: 300px; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap; }
+  /* the card's info lines: one fixed-height line each, cut off with "…" (full text on hover),
+     so the card keeps its size while the text changes during playback */
+  .anim { color: var(--muted); font-size: 11px; max-width: 100%; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; line-height: 15px; min-height: 15px; }
   /* match clock + frame counter on the left, beside two rows: playback (frame back, play,
      frame forward, speed, playbar), then the toggles */
   #controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; padding: 8px 16px 12px; background: var(--panel); }
@@ -309,6 +397,7 @@
   .scrubtip[hidden] { display: none; }
   .tick { position: absolute; top: 2px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 1px;
     pointer-events: auto; cursor: pointer; }
+  .tick.tech { top: 19px; height: 6px; width: 2px; margin-left: -1px; }
   .tick:hover::after { content: attr(data-label); position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
     white-space: nowrap; padding: 2px 6px; font-size: 11px; color: var(--text); background: var(--panel);
     border: 1px solid var(--line); border-radius: 4px; z-index: 5; }
@@ -316,7 +405,7 @@
   @media (max-width: 640px) {
     /* phone: info | sticks | buttons on top, the animation / last DI / resources lines
        full width below (.pmid's children join the card's grid) */
-    .pcard { min-width: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+    .pcard { min-width: 0; width: 100%; flex: 1 1 100%; max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
       gap: 2px 8px; padding: 8px 8px; }
     /* the sticks keep one size on every card; a long name is cut off with "…" instead */
     .pinfo { min-width: 0; grid-row: 1; grid-column: 1; }
@@ -407,7 +496,7 @@
     <button id="netbtn" title="Network report: ping and sim time per player, server and match info; add your game log for the server's address and the game's own warnings" disabled><span class="lg">Network</span><span class="sm">Net</span></button>
     <button id="mubbtn" title="Matchup Buddy (matchupbuddy.gg) for this replay's characters, beside the replay (in a new tab on phones)" disabled><span class="lg">Matchup</span><span class="sm">MU</span></button>
     <button type="button" id="helpmenu">Help</button>
-    <a class="loadbtn" href="https://github.com/sillypears/Sandbert-s-Basement/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub"><span class="lg">Issue/Idea</span><span class="sm">Issue</span></a>
+    <a class="loadbtn" href="https://github.com/sillypears/Sandbert-s-Basement/issues/new" target="_blank" rel="noopener" title="Post an issue/idea on GitHub, or just DM pears on Discord"><span class="lg">Issue/Idea</span><span class="sm">Issue</span></a>
   </div>
 </header>
 <div id="main">
@@ -541,6 +630,12 @@
       hitstun where they stay on the ground. A hit taken while flinching says &ldquo;hit during flinch&rdquo; in its DI text.
       &ldquo;Floorhug blocked&rdquo; means the game won&rsquo;t let that hit be floorhugged: it does this when the player was
       already flinching, parry-stunned or grabbing when hit and the hit doesn&rsquo;t send them into tumble.</li>
+    <li><b>techs</b>: a tag next to the name while a character is teching (Ground tech, Tech roll forward or
+      backward, Wall tech, Ceiling tech) or lying in a knockdown, and a short tick under the timeline for each one.
+      These are the game&rsquo;s own state names from the replay. The Move List counts them at the bottom, and each
+      row lists every time with the state that came next (for a knockdown, the getup).
+      Each card also gets a tech line with the game&rsquo;s tech timer, and each tech and knockdown says why it
+      happened. See <b>Teching and the tech timer</b> below.</li>
     <li><b>online names</b>: online names instead of in-game tags (online matches only).</li>
     <li><b>blast zones</b>: the stage's blast zones.</li>
   </ul>
@@ -551,7 +646,69 @@
     <li>The buttons light up while held, with a gold outline on the frame they were pressed. Point at one for its name;
       the shield and taunt buttons are split into one part per binding or direction.</li>
     <li>The coloured dot by a name changes that player's colour.</li>
+    <li>Etalus, Forsburn, Burnette, La Reina and Wrastor get the cooldown icon their in-game HUD shows, under the
+      stocks: Etalus&rsquo;s icicle and Forsburn&rsquo;s clone (side special), Burnette&rsquo;s neutral special, La
+      Reina&rsquo;s chair and Wrastor&rsquo;s slipstream. As in the game, the icon is dark with a ring while on cooldown and
+      white when ready. The counter is the frames left, and the
+      ring fills the way the game&rsquo;s does: from empty to full as the cooldown runs out (full is 100 frames for
+      Etalus, 600 for the slipstream and 180 for the others, as the game&rsquo;s code has them). Loxodont gets his
+      magma level instead (0 to 3), with the same pips his HUD lights; hover over them for the number. Fleet gets her
+      six arrows: the lit ones are the arrows she has, and with an empowered arrow the next one swirls. Gouie gets his
+      big meter (0 to 2), Galvan a drill that lights up while he&rsquo;s reinforced, and Burnette her shield-field
+      charges next to the rewind icon. Maypul and Olympia get their &ldquo;Tether:&rdquo; and &ldquo;Dash:&rdquo;
+      button prompts, and Slade his coin count. The prompts are bright when the game would show them and dimmed when it would hide them (the game
+      shows the player&rsquo;s own buttons; the replay doesn&rsquo;t have them). Hover over any of them for what
+      it shows.</li>
   </ul>
+
+  <h3>Teching and the tech timer</h3>
+  <p>Turn on <b>techs</b> to see this. A tech is the shield press that lets a character get up straight away (in
+    place, or with a roll) when they land, or hit a wall or ceiling, while in hitstun. Missing it means a knockdown:
+    lying on the ground until they get up. Whether a tech works depends on a timer the game keeps for each character.
+    The replay records it every frame, so the card shows the game&rsquo;s own value. What follows is how the game
+    uses it (read from the game&rsquo;s code for version 1.8.1).</p>
+  <ul>
+    <li><b>Pressing shield starts it.</b> When the timer is at 0, a shield press sets it to 40. Any of your shield
+      bindings counts. The game remembers the last 6 frames of input, so a press in the last 5 frames of a lockout
+      still counts the moment the timer reaches 0. (Some control settings may let grab or parry count as well; which
+      ones isn&rsquo;t confirmed.)</li>
+    <li><b>It counts down by one every frame.</b> The card shows it after that frame&rsquo;s count, so on the frame
+      you press shield it already reads 39.</li>
+    <li><b>The tech window: above 20.</b> A tech only happens if the timer is above 20 when the character lands or
+      hits the wall or ceiling. So a press gives a window of about 20 frames. The exact edge, 20 or 19 frames,
+      isn&rsquo;t pinned down yet.</li>
+    <li><b>The lockout: 20 down to 1.</b> Once the window has passed, the timer keeps counting through 20 more
+      frames. Pressing shield again does nothing until it reaches 0. This is what punishes pressing too early or
+      mashing: if you pressed and the window ran out before you landed, you can&rsquo;t try again in time.</li>
+    <li><b>Pressing during hitpause.</b> Hitpause is the freeze when a hit connects. A press in its first 2 frames
+      gets the full 40. A press later in hitpause sets the timer to only 20, which is all lockout and no window.
+      So pressing shield during the freeze makes you miss the tech.</li>
+    <li><b>Some hits can&rsquo;t be teched.</b> The hit decides this (the game&rsquo;s bCanTechGround), and then
+      the timer doesn&rsquo;t matter. If the hit landed while the character was on the ground, the game can also skip
+      the ground tech, depending on their vertical speed when they come down (bWasHitWhileGrounded).</li>
+    <li><b>Which tech.</b> On the ground it&rsquo;s a roll forward, a roll backward or a tech in place. The game
+      picks a roll from what the player is doing at that moment, most likely holding a direction on the stick.
+      Wall and ceiling techs use the same timer, but not while tumbling.</li>
+    <li><b>After a tech</b> the timer goes back to 0, ready for the next one.</li>
+  </ul>
+  <p><b>The card&rsquo;s tech line.</b> The bar is the timer out of 39. It&rsquo;s blue while the window is open,
+    above the mark at 20, and grey during the lockout. The text says which (&ldquo;tech window open&rdquo;, &ldquo;tech
+    lockout&rdquo; or &ldquo;ready&rdquo;) with the timer&rsquo;s value. A lockout from a press late in hitpause says
+    so. While a character is teching or knocked down, the line says why instead:</p>
+  <ul>
+    <li><b>N frames after shield</b>: teched, N frames after the press. Smaller numbers mean a later press, closer
+      to the landing. &ldquo;Shield on landing&rdquo; means the press was on the landing frame itself.</li>
+    <li><b>too early</b>: knocked down. Shield was pressed, but the window had closed before they landed. It says
+      how many frames before landing the press was.</li>
+    <li><b>locked out</b>: knocked down. Shield was pressed late in hitpause, which gives no window.</li>
+    <li><b>no shield</b>: knocked down, with no shield press for the timer to use.</li>
+    <li><b>can&rsquo;t be teched</b>: knocked down by a hit that doesn&rsquo;t allow a tech.</li>
+    <li><b>window open</b>: the timer was above 20 at the landing and there was still no tech. One possible reason
+      is the hit-while-grounded rule above.</li>
+  </ul>
+  <p class="hint">The same reasons are in the name tag, in the Move List&rsquo;s &ldquo;Techs &amp; knockdowns&rdquo;
+    rows and in the CSV. Saved JSON files from before this was added have no timer: open the .rpl again or save a new
+    JSON.</p>
 
   <h3>Top bar</h3>
   <ul>
@@ -602,6 +759,7 @@
   <label class="hint toggle"><input type="checkbox" id="showHit" checked> hitbox</label>
   <label class="hint toggle"><input type="checkbox" id="showDI" checked> DI</label>
   <label class="hint toggle" title="The game's hit indicators: the crouch-cancel ring, the SDI arrow and the colour flashes on characters (the floorhug flash is one)"><input type="checkbox" id="showInd"> CC / FH</label>
+  <label class="hint toggle" title="Tech and knockdown tags next to names, and short ticks for them under the timeline"><input type="checkbox" id="showTech"> techs</label>
   <label class="hint toggle"><input type="checkbox" id="showAnim" checked> anim names</label>
   <label class="hint toggle" title="Show online names instead of in-game tags (online matches only)"><input type="checkbox" id="showOnline"> online names</label>
   <label class="hint toggle" title="The stage's blast zones"><input type="checkbox" id="showBlast" checked> blast zones</label>
@@ -731,7 +889,8 @@ function load(doc, name) {
   computeCamera();
   computeHits();
   computeMoves();
-  movesCi = 0; movesAtk = null;
+  computeTechs();
+  movesCi = 0; movesAtk = null; movesTech = null;
   buildHud();
   buildTicks();
   if (movesOpen) renderMoves();
@@ -810,9 +969,12 @@ function buildTicks() {
     const v = R.characters.find((c) => c.entity === k.target);
     if (v) ev.push({ f: k.frame, label: "Spark on " + nameOf(v) + " (frame " + k.frame + ", survivable)", col: "#ffd34f" });
   }
+  // techs and knockdowns (the "techs" toggle): short ticks under the bar, in the player's colour
+  if ($("showTech").checked) for (const c of R.characters) for (const t of c.techs || [])
+    ev.push({ f: t.start, label: nameOf(c) + ": " + TECH_LABEL[t.state] + " (frame " + t.start + ")", col: slotColor(c.slot), cls: "tech" });
   for (const e of ev) {
     const t = document.createElement("div");
-    t.className = "tick"; t.style.background = e.col;
+    t.className = "tick" + (e.cls ? " " + e.cls : ""); t.style.background = e.col;
     t.style.left = "calc(7px + (100% - 14px) * " + (n > 1 ? e.f / (n - 1) : 0) + ")";
     t.dataset.label = e.label; t.title = e.label;
     t.onclick = () => { togglePlay(false); setFrame(e.f); };
@@ -987,6 +1149,345 @@ function computeMoves() {
     c.moves.groups = [...g.values()].sort((a, b) => moveCategory(a.atk).rank - moveCategory(b.atk).rank || a.atk - b.atk);
   }
 }
+// Techs and knockdowns, from the replay's State (ERivalsCharacterState, the exe's enum;
+// what each state does is known by Name only, not traced in code). A tech is a run of one
+// of the Tech states; a knockdown starts with KnockdownStart and lasts through Knockdown /
+// KnockdownHurt. Each entry keeps the state that came after it (the getup a knockdown
+// ended in, for example).
+const TECH_LABEL = { TechGround: "Ground tech", TechRollForward: "Tech roll (forward)", TechRollBackward: "Tech roll (backward)",
+  TechWall: "Wall tech", TechCeiling: "Ceiling tech", KnockdownStart: "Knockdown" };
+const TECH_ORDER = Object.keys(TECH_LABEL);
+const KNOCKDOWN_STATES = new Set(["KnockdownStart", "Knockdown", "KnockdownHurt"]);
+let movesTech = null, movesScroll = 0;
+function computeTechs() {
+  const n = R.frame_count;
+  for (const c of R.characters) {
+    c.techs = null;
+    if (c.ownerChar || !c.state) continue;
+    const out = [];
+    for (let f = 1; f < n; f++) {
+      const s = stateName(c.state[f]);
+      if (!TECH_LABEL[s] || stateName(c.state[f - 1]) === s) continue;
+      const same = s === "KnockdownStart" ? (t) => KNOCKDOWN_STATES.has(t) : (t) => t === s;
+      let e = f;
+      while (e + 1 < n && same(stateName(c.state[e + 1]))) e++;
+      out.push({ state: s, start: f, end: e, next: e + 1 < n ? stateName(c.state[e + 1]) : null });
+      f = e;
+    }
+    c.techs = out;
+    // the frame TechLockoutTimer was last armed (it goes up only when a press sets it:
+    // to 40, or 20 late in hitpause; recorded after that frame's tick as 39 / 19), per frame
+    const tt = c.tech_timer;
+    c.techArm = null;
+    if (tt) {
+      const a = new Int32Array(n).fill(-1);
+      for (let f = 1; f < n; f++) a[f] = tt[f] != null && tt[f - 1] != null && tt[f] > tt[f - 1] ? f : a[f - 1];
+      c.techArm = a;
+    }
+    for (const t of out) t.why = techWhy(c, t);
+  }
+}
+// Why a landing teched or not, from the replay's TechLockoutTimer and HitData.bCanTechGround
+// and the rule in re_notes/hits/TECH.md (Code, 1.8.1: RivalsCharacter_HitstunLand teches when
+// bCanTechGround is set and the timer is above 20). { short, text } or null (no timer data).
+const SHIELD_INPUTS = ["shield", "shield2", "shield3", "shield4"];
+function shieldPressedOn(c, f) {
+  const m = SHIELD_INPUTS.reduce((s, k) => s | (bitOf[k] || 0), 0);
+  return f > 0 && !!((c.inputs[f] || 0) & m & ~(c.inputs[f - 1] || 0));
+}
+function techWhy(c, t) {
+  const tt = c.tech_timer; if (!tt || !c.techArm) return null;
+  const L = t.start, before = tt[L - 1], arm = c.techArm[L - 1], ago = arm >= 0 ? L - arm : null;
+  if (before == null) return null;
+  if (t.state !== "KnockdownStart") {
+    if (before > 20 && ago != null) return { short: ago + "f after shield", text: "shield pressed " + ago + " frames before" };
+    // pressed on the landing frame: the press arms the timer and the tech resets it to 0 in
+    // the same frame, so the replay never shows it armed (TECH.md, Observed)
+    for (let k = L; k >= Math.max(1, L - 5); k--)
+      if (shieldPressedOn(c, k)) return k === L ? { short: "shield on landing", text: "shield pressed on the landing frame" }
+        : { short: (L - k) + "f after shield", text: "shield pressed " + (L - k) + " frames before" };
+    return null;
+  }
+  if (c.can_tech && c.can_tech[L - 1] === 0) return { short: "can't be teched", text: "this hit can't be teched (bCanTechGround off)" };
+  if (before >= 1 && before <= 20 && ago != null) {
+    return tt[arm] < 21
+      ? { short: "locked out", text: "locked out: shield pressed late in hitpause, " + ago + " frames before landing" }
+      : { short: "too early", text: "shield pressed " + ago + " frames before landing: too early (window closed)" };
+  }
+  if (before > 20) return { short: "window open", text: "tech window open (timer " + before + ") but no tech" };
+  return { short: "no shield", text: "no shield press in time" };
+}
+// ---------------------------------------------------------------- HUD cooldowns
+// The cooldown the game's own HUD shows for the five characters that have one
+// (re_notes/characters/COOLDOWN_HUD.md, Code 1.8.1): each widget's update passes
+// (remaining, total) to RivalsGimmickHud_SetCountdown, whose circle is filled
+// 1 - remaining / total. name = the widget's (WBP_Eta_IcicleGimmick and so on), icons = the
+// textures inside its BP_CountdownTimer, bottom layer first (tools/hud_icons.py lists them;
+// hud/<dir>/<texture>.png), black = layers tinted black (Wrastor's OutlineImage), ready = the
+// icon's scale at the end of BP_ActivateAnim (BP_ToggleOnAnim for Burnette), total = the
+// constant the update passes.
+// Loxodont's is a level, not a countdown (MagmaGimmick_Update): MoltenChargeLevel 0-3 plays
+// BP_<level>ChargeAnim, which ends with BP_Magma1..level white and the others at 0.031 (linear)
+// grey, over BP_MagmaOutline in black (WBP_Lox_Gimmick's animation tracks).
+const COOLDOWN_HUD = {
+  etalus: { name: "Icicle", move: "side special", dir: "Etalus", icons: ["eta_pip_re"], ready: 1.6, total: 100, attack: "Fspecial" },
+  forsburn: { name: "Clone", move: "side special", dir: "Forsburn", icons: ["fors_pip"], ready: 1.5, total: 180, attack: "Fspecial" },
+  // Burnette's widget has two parts: the rewind cooldown, and the shield-field pips
+  // (BurnetteGimmick_Update: ShieldFieldCharges 2, 3, 4 play BP_<n>ChargeAnim, anything else
+  // BP_1ChargeAnim; they end with ShieldCharge_0..n-1 white, the rest 0.031 grey)
+  burnette: [{ name: "Time", move: "neutral special", dir: "Burnette", icons: ["bur_rewind_pip"], ready: 1.3, total: 180, attack: "Nspecial" },
+    { name: "Shield field charges", dir: "Burnette", shield: "shield_charges", max: 4, back: "bur_shield_pip", cap: "bur_shield_pip1" }],
+  // DrillGimmick_Update (Galvan): BP_ActivateAnim while Reinforced (Galvan's vfunc +2744
+  // reads it), else BP_DeactivateAnim: DrillIcon white at scale 1.1, or 0.031 grey at 1.0
+  galvan: { name: "Reinforced", dir: "Galvan", toggle: "reinforced", icon: "gal_pip_re", ready: 1.1 },
+  // BigGouieGimmick_Update: BigMeter 1 and 2 play BP_1/2ChargeAnim (anything else BP_0):
+  // BP_Goo1 (gou_pip_1) white from 1, BP_Goo2 (gou_pip_0) from 2, over BP_GooOutline in black.
+  // Drawn outline, Goo2, Goo1 (OverlayRoot's slot order).
+  // Maypul and Olympia have a button prompt instead (WBP_May_Gimmick "Tether:", WBP_Oly_Gimmick
+  // "Dash:", then BP_AttackDisplayer "+" BP_SpecialDisplayer). The update shows it (the HUD's
+  // vfunc 155, visible / collapsed) when TetherGimmick_Update's Maypul_FindTetherTarget finds a
+  // target, or GemdashGimmick_Update's Olympia_CanGemdash is true. The displayers show the
+  // player's own buttons, which the replay doesn't have, so the viewer writes Attack and Special.
+  maypul: { name: "Tether", prompt: "Tether:", tether: true },
+  // Olympia_CanGemdash: her first GemField (OriginalOwnerRivalEntityIndex = her) in Window 1 or 2,
+  // within 520 (squared distance <= 270400) of her ECB centre: position.y + ECBDimensions.Y / 2,
+  // and CD_Olympia's ECBDimensions.Y is 125 (her vtable uses the shared 0x14671DCA0)
+  olympia: { name: "Dash", prompt: "Dash:", gemdash: true, ecbHalf: 62.5, range2: 270400 },
+  // CoinGimmick_Update (Slade): shown while the owner is Slade; on a change of TreasureValue it
+  // sets BP_CoinText to FText::AsNumber(TreasureValue) (the culture's default number format; the
+  // viewer uses the browser's) and plays BP_CoinGetAnim (more) or BP_CoinUseAnim (fewer).
+  // WBP_Sla_CoinGimmick: the number right-aligned, then CoinImage (coin_pip_re, 48x48).
+  slade: { name: "Coins", dir: "Slade", coins: "treasure", icon: "coin_pip_re" },
+  gouie: { name: "Big meter", dir: "Gouie", level: "big_meter", max: 2, outline: "gou_pip_outline", pips: ["gou_pip_1", "gou_pip_0"], paint: [1, 0] },
+  lareina: { name: "Chair", move: "chair", dir: "LaReina", icons: ["lar_pip"], ready: 1.5, total: 180, chair: true },
+  wrastor: { name: "Slipstream", move: "slipstream", dir: "Wrastor", icons: ["Wra_pip1", "Wra_pip3"], black: ["Wra_pip3"], ready: 1.6, total: 600, slipstream: true },
+  loxodont: { name: "Magma", dir: "Loxodont", level: "molten", max: 3, outline: "lox_pips0", pips: ["lox_pips1", "lox_pips2", "lox_pips3"] },
+  // ArrowGimmick_Update: six FleetArrow pips (BP_Arrow_1..6). Arrow i (from 0) is lit when
+  // StaminaRemaining >= i + 1 (0 while her State is Dead); with Empowered set, arrow
+  // i == StaminaRemaining is the empowered one (state 3), so none shows at 6. The arrows'
+  // material picks its texture from a "State" parameter (0 empty, 1 lit, 4 at the end of
+  // BP_ActivateAnim), but the material graph isn't in the export: the textures below are matched
+  // to those states by how they look (fleet_stamina_pip white, pip3 dark outline, the
+  // anim sheet's swirl), not by data. The sheet's playback speed isn't in the export either.
+  fleet: { name: "Arrows", dir: "Fleet", arrows: 6, lit: "fleet_stamina_pip", empty: "fleet_stamina_pip3", sheet: "Fleet_Pip_anim_1-sheet", frames: 5 },
+};
+function cooldownHudDefs(c) {
+  const d = COOLDOWN_HUD[String(c.pack || c.character || "").toLowerCase().replace(/[^a-z]/g, "")];
+  return !d ? [] : Array.isArray(d) ? d : [d];
+}
+// the card's HUD indicators: only for characters that have them; the pictures are the game's
+// textures (hud/<dir>/<texture>.png), and a missing one is left out
+function cdSetup(card, c) {
+  const box = card.querySelector(".cdhud"), defs = cooldownHudDefs(c);
+  box.replaceChildren();
+  box.hidden = !defs.length;
+  return defs.map((def) => {
+    const wrap = document.createElement("span"), ring = document.createElement("span"), text = document.createElement("span");
+    wrap.className = "hudind"; ring.className = "cdicon"; text.className = "cdtxt";
+    wrap.append(ring, text); box.appendChild(wrap);
+    const add = (t, cls) => {
+      const img = document.createElement("img");
+      img.alt = ""; if (cls) img.className = cls;
+      img.onerror = () => img.remove(); img.src = "hud/" + def.dir + "/" + t + ".png";
+      ring.appendChild(img); return img;
+    };
+    const e = { def, box: wrap, ring, text };
+    if (def.arrows) {
+      ring.classList.add("arrows");
+      const base = "hud/" + def.dir + "/";
+      ring.style.setProperty("--lit", "url(" + base + def.lit + ".png)");
+      ring.style.setProperty("--empty", "url(" + base + def.empty + ".png)");
+      ring.style.setProperty("--sheet", "url(" + base + def.sheet + ".png)");
+      e.arrows = [];
+      for (let i = 0; i < def.arrows; i++) { const a = document.createElement("b"); ring.appendChild(a); e.arrows.push(a); }
+    } else if (def.level) {
+      ring.classList.add("level");
+      add(def.outline, "outline");
+      const pips = def.pips.map(() => null);
+      for (const i of def.paint || def.pips.map((_, k) => k)) pips[i] = add(def.pips[i], "pip");
+      e.pips = pips;
+    } else if (def.shield) {
+      // WBP_Bur_TimeGimmick's ShieldContent overlay: ShieldImage (bur_shield_pip, black, 0.9)
+      // behind; ShieldCharge_0 (bur_shield_pip1 flipped, bottom), ShieldCharge_1 and _2 (plain
+      // 25x6 bars, the lower and upper), ShieldCharge_3 (bur_shield_pip1, top). Sizes scaled
+      // from its 48x48 box.
+      ring.classList.add("shield");
+      add(def.back, "back");
+      const cap = (cls) => add(def.cap, "pip " + cls), bar = (cls) => { const b = document.createElement("b"); b.className = "pip " + cls; ring.appendChild(b); return b; };
+      e.pips = [cap("c0"), bar("c1"), bar("c2"), cap("c3")];
+    } else if (def.coins) {
+      ring.classList.add("coin");
+      wrap.classList.add("coins");
+      wrap.insertBefore(text, ring);     // the number, then the coin
+      add(def.icon, "coinimg");
+    } else if (def.prompt) {
+      ring.remove();
+      wrap.classList.add("prompt");
+      text.innerHTML = def.prompt + ' <kbd>Attack</kbd> + <kbd>Special</kbd>';
+    } else if (def.toggle) {
+      ring.classList.add("toggle");
+      add(def.icon, "icon");
+      ring.style.setProperty("--ready", def.ready || 1);
+    } else {
+      add("orc_pip", "disc");
+      const fill = document.createElement("i"); ring.appendChild(fill);     // paint order: disc, rings, icon
+      def.icons.forEach((t) => add(t, "icon" + ((def.black || []).includes(t) ? " black" : "")));
+      ring.style.setProperty("--ready", def.ready || 1);
+    }
+    return e;
+  });
+}
+// one HUD indicator on frame f (cdSetup's entry e)
+function hudUpdate(c, e, f) {
+  const d = e.def, s = cooldownHudAt(c, d, f), missing = d.name + ": not in this file (regenerate the JSON)";
+  let tip;
+  if (e.arrows) {
+    const n = s ? s.count : 0;
+    e.arrows.forEach((a, i) => { a.className = s && s.empowered && n === i ? "emp" : i < n ? "lit" : ""; });
+    tip = s && "Arrows: " + n + " of " + d.arrows + " lit" + (s.empowered ? ", empowered" + (n < d.arrows ? " (the swirling one)" : "") : "") +
+      ". What the game's HUD shows (StaminaRemaining and Empowered).";
+  } else if (d.shield) {
+    // BurnetteGimmick_Update: 2, 3 and 4 light that many, anything else lights one
+    const lit = s && s.level >= 2 && s.level <= d.max ? s.level : 1;
+    e.pips.forEach((p, i) => p.classList.toggle("lit", !!s && i < lit));
+    tip = s && d.name + ": " + s.level + (s.level !== lit ? " (the game's HUD still lights " + lit + ")" : "") + ". What the game's HUD shows (ShieldFieldCharges).";
+  } else if (e.pips) {
+    // MagmaGimmick / BigGouieGimmick: a level outside 1..max plays the level-0 animation
+    const lv = s && s.level >= 1 && s.level <= d.max ? s.level : 0;
+    e.pips.forEach((p, i) => p.classList.toggle("lit", i < lv));
+    tip = s && d.name + " level " + s.level + " of " + d.max + ": what the game's HUD shows. Lit pips are the level.";
+  } else if (d.coins) {
+    e.text.textContent = !s ? missing : s.count == null ? "?" : s.count.toLocaleString();
+    tip = s && "Coins: " + (s.count == null ? "not in this frame" : s.count) + ". What the game's HUD shows (TreasureValue).";
+    if (e.box.title !== (tip || missing)) e.box.title = tip || missing;
+    return;
+  } else if (d.prompt) {
+    e.box.classList.toggle("on", !!(s && s.on));
+    tip = s && d.name + " prompt: " + (s.on ? "shown" : "hidden") + " in the game's HUD (" + s.why + ").";
+    if (!s) { e.text.textContent = missing; e.box.title = missing; return; }
+    if (e.text.textContent === missing) e.text.innerHTML = d.prompt + ' <kbd>Attack</kbd> + <kbd>Special</kbd>';
+    if (e.box.title !== tip) e.box.title = tip;
+    return;
+  } else if (d.toggle) {
+    e.box.classList.toggle("on", !!(s && s.on));
+    tip = s && d.name + ": " + (s.on ? "on" : "off") + ". What the game's HUD shows.";
+  } else {
+    const fill = s && s.total > 0 ? 1 - Math.max(0, Math.min(1, s.remaining / s.total)) : 1;
+    e.box.classList.toggle("on", !!(s && s.on));
+    e.ring.style.setProperty("--fill", (fill * 360).toFixed(1) + "deg");
+    tip = s && d.name + " (" + d.move + "): " + (s.on ? "on cooldown, " + s.remaining + " of " + d.total + " frames left" : "ready") +
+      ". The ring fills as the cooldown runs out, as in the game's HUD.";
+    // the counter only while on cooldown; the name and state are in the hover text
+    e.text.textContent = s ? (s.on ? s.remaining + "f" : "") : missing;
+  }
+  if (!d.icons) e.text.textContent = s ? "" : missing;      // only the cooldowns have text
+  tip = tip || missing;
+  if (e.box.title !== tip) e.box.title = tip;
+}
+// { on, remaining, total } on frame f, as the widget computes it, or null (no data)
+function cooldownHudAt(c, def, f) {
+  if (def.arrows) {          // ArrowGimmick: StaminaRemaining, Empowered
+    if (!c.stamina) return null;
+    const v = stateName(c.state && c.state[f]) === "Dead" ? 0 : c.stamina[f];
+    return { count: Number.isInteger(v) ? v : 0, empowered: !!(c.empowered && c.empowered[f]) };
+  }
+  if (def.tether) {          // TetherGimmick: Maypul_FindTetherTarget (COOLDOWN_HUD.md)
+    if (!c.mark) return null;
+    if (stateName(c.state && c.state[f]) === "Dead") return { on: false, why: "she's dead (State Dead)" };
+    const at = (a) => { const i = f - a.start; return i >= 0 && i < a.x.length && a.x[i] != null ? i : -1; };
+    // any other character with the Mark status, or whose HitData.CustomStatusType is "Wrapped"
+    for (const o of R.characters) {
+      if (o.entity === c.entity) continue;
+      const who = o.character;
+      if (o.mark && o.mark[f] === 1) return { on: true, why: who + " has the Mark status" };
+      if (o.custom_status && o.custom_status[f] === "Wrapped") return { on: true, why: who + " is wrapped (CustomStatusType)" };
+    }
+    for (const a of R.articles || []) {
+      const i = at(a); if (i < 0) continue;
+      const owner = a.oowners ? a.oowners[i] : a.owners && a.owners[i] != null ? a.owners[i] : a.owner;
+      // her own Terry articles with MaypulAlreadyTethered off
+      if (a.tethered && a.tethered[i] === 0 && owner === c.entity) return { on: true, why: "her " + a.type + " (not tethered to yet)" };
+      // any article with Marked set
+      if (a.marked && a.marked[i] === 1) return { on: true, why: "a marked " + a.type };
+    }
+    return { on: false, why: "nothing marked, wrapped or to tether to" };
+  }
+  if (def.gemdash) {         // GemdashGimmick: Olympia_CanGemdash (COOLDOWN_HUD.md)
+    if (!c.mark) return null;      // JSONs from before these columns
+    const gem = (R.articles || []).find((a) => {
+      if (a.type !== "gemfield") return false;
+      const i = f - a.start; if (i < 0 || i >= a.x.length || a.x[i] == null) return false;
+      return (a.oowners ? a.oowners[i] : a.owners && a.owners[i] != null ? a.owners[i] : a.owner) === c.entity;
+    });
+    if (!gem) return { on: false, why: "no gem field" };
+    const i = f - gem.start, w = gem.window[i];
+    if (w !== 1 && w !== 2) return { on: false, why: "her gem field is in window " + w + " (needs 1 or 2)" };
+    const dx = gem.x[i] - c.x[f], dy = gem.y[i] - (c.y[f] + def.ecbHalf), d2 = dx * dx + dy * dy;
+    const d = Math.round(Math.sqrt(d2));
+    return d2 <= def.range2 ? { on: true, why: "her gem field is " + d + " from her (520 or less)" } : { on: false, why: "her gem field is " + d + " away (over 520)" };
+  }
+  if (def.coins) {           // CoinGimmick: TreasureValue
+    const col = c[def.coins];
+    return col ? { count: Number.isInteger(col[f]) ? col[f] : null } : null;
+  }
+  if (def.toggle) {          // DrillGimmick: Reinforced
+    const col = c[def.toggle];
+    return col ? { on: !!col[f] } : null;
+  }
+  if (def.shield) {          // BurnetteGimmick: ShieldFieldCharges
+    const col = c[def.shield];
+    if (!col) return null;
+    return { level: Number.isInteger(col[f]) ? col[f] : 0 };
+  }
+  if (def.level) {           // MagmaGimmick / BigGouieGimmick: MoltenChargeLevel / BigMeter
+    const col = c[def.level];
+    if (!col) return null;
+    const v = col[f];
+    return { level: Number.isInteger(v) ? v : 0 };
+  }
+  if (def.attack) {          // IciclesGimmick / ForsburnGimmick / BurnetteGimmick: AttackCooldowns
+    if (!c.cooldowns) return null;
+    const ids = Object.entries(R.attack_names || {}).filter(([, n]) => n === def.attack).map(([k]) => +k);
+    const es = (c.cooldowns[f] || []).filter(([a]) => ids.includes(a));
+    return { on: es.length > 0, remaining: es.reduce((m, [, n]) => Math.max(m, n || 0), 0), total: def.total };
+  }
+  const mine = (type) => (R.articles || []).filter((a) => {
+    if (a.type !== type) return false;
+    const i = f - a.start; if (i < 0 || i >= a.x.length || a.x[i] == null) return false;
+    return (a.owners && a.owners[i] != null ? a.owners[i] : a.owner) === c.entity;
+  });
+  const cdOf = (a) => (a.cd ? a.cd[f - a.start] : null);
+  if (def.slipstream) {      // SlipstreamGimmick: the largest TotalSlipstreamTimer of his Slipstreams
+    const v = mine("slipstream").reduce((m, a) => Math.max(m, cdOf(a) || 0), 0);
+    return { on: v > 0, remaining: v, total: def.total };
+  }
+  if (def.chair) {           // ChairGimmick: the chair's CooldownTimer, else her ChairCooldownTimer
+    if (!c.chair_cd) return null;
+    const ch = mine("chair")[0];
+    if (ch) { const v = cdOf(ch) || 0; return { on: v > 0, remaining: v, total: def.total }; }
+    const v = c.chair_cd[f] || 0;
+    return { on: v > 0 || (c.can_chair ? c.can_chair[f] === 0 : false), remaining: v, total: def.total };
+  }
+  return null;
+}
+// the card's tech line: what the character is doing (a tech or knockdown and why), else
+// the timer: window open (above 20), lockout (1-20), or ready (0)
+function techLine(c, f) {
+  const t = techAt(c, f);
+  if (t) return { phase: t.state === "KnockdownStart" ? "kd" : "teched", v: 0,
+    text: TECH_LABEL[t.state] + (t.why ? " · " + t.why.text : "") };
+  const v = c.tech_timer ? c.tech_timer[f] : null;
+  if (v == null) return { phase: "", v: 0, text: c.tech_timer ? "" : "tech timer: not in this file (regenerate the JSON)" };
+  if (v <= 0) return { phase: "ready", v: 0, text: "tech timer 0 · ready" };
+  const arm = c.techArm ? c.techArm[f] : -1, late = arm >= 0 && c.tech_timer[arm] < 21;
+  return v > 20 ? { phase: "open", v, text: "tech window open · timer " + v + " (a tech needs > 20)" }
+    : { phase: "lock", v, text: "tech lockout · timer " + v + (late ? " (shield pressed late in hitpause)" : "") };
+}
+function techAt(c, f) {
+  if (!c.techs) return null;
+  for (const t of c.techs) { if (t.start > f) break; if (f <= t.end) return t; }
+  return null;
+}
 const KIND_LABEL = { hurtbox: "hurtbox", shield: "shield", parry: "parried", whiff: "whiff" };
 // "36 hurtbox · 8 shield · 53 whiff" (parried only when there is any)
 function kindText(n) {
@@ -1074,7 +1575,7 @@ function renderMoves() {
     ' style="color:' + slotColor(c.slot) + '" title="' + esc(c.character) + '">' + esc(nameOf(c)) + "</button>").join("");
   const c = cs[movesCi], groups = c.moves.groups, g = groups.find((x) => x.name === movesAtk);
   let html;
-  if (!g) {
+  if (!g && !movesTech) {
     movesAtk = null; movesFilter = "all";
     const total = groups.reduce((s, x) => s + x.uses.length, 0), hits = groups.reduce((s, x) => s + x.hits, 0);
     const n = { hurtbox: 0, shield: 0, parry: 0, whiff: 0 };
@@ -1103,7 +1604,21 @@ function renderMoves() {
             (parts.outside.length ? '<button type="button" class="row part" data-atk="' + esc(x.name) + '" title="Hit while the ' +
               'attacker was outside the move\'s hitbox windows: a projectile or article from it, or a throw"><span class="nm">' + OUT_PART +
               '</span><span class="n hurtbox">' + parts.outside.length + "</span></button>" : "") : "");
-      }).join("");
+      }).join("") + techRows(c);
+  } else if (movesTech) {
+    // one tech kind: each time, with the state that came after it
+    const ts = (c.techs || []).filter((t) => t.state === movesTech);
+    html = '<button type="button" class="row back" data-back="1">&larr; All moves</button>' +
+      '<div class="sum">' + esc(TECH_LABEL[movesTech]) + " · " + ts.length + (ts.length === 1 ? " time" : " times") + "</div>" +
+      ts.map((t, k) => '<button type="button" class="row use" data-f="' + t.start + '" data-e="' + t.end + '">' +
+        '<span class="k">' + (k + 1) + '</span><span class="nm"><span>frame ' + t.start +
+        (R.clock_cs && R.clock_cs[t.start] != null ? " · " + fmtClock(R.clock_cs[t.start]) : "") + "</span>" +
+        '<span class="pts">' + (t.why ? '<span class="pt" style="color:' + (t.state === "KnockdownStart" ? "#ff8f7a" : "#7fd6ff") + '" title="' +
+          esc(t.why.text) + '">' + esc(t.why.short) + "</span>" : "") +
+        (t.next ? '<span class="pt whiff" title="The state after it">then ' + esc(t.next) + "</span>" : "") + "</span>" +
+        '</span><span class="n" title="How long it lasted: ' + (t.end - t.start + 1) + " frames in " +
+        (t.state === "KnockdownStart" ? "the knockdown, from landing until the getup (or a hit, throw or ledge slip) started" :
+          "the tech, until the next state started") + '">' + (t.end - t.start + 1) + "f</span></button>").join("");
   } else {
     // filter chips: all, then each kind this move has
     const chips = ["all", "hurtbox", "shield", "parry", "whiff"].filter((k) => k === "all" || g.n[k])
@@ -1122,6 +1637,16 @@ function renderMoves() {
   }
   $("movelist").innerHTML = html;
   markMovesFrame();
+}
+// the Move List's last section: how often the player teched (and which way) or was knocked
+// down, from computeTechs; a row opens the list of times
+function techRows(c) {
+  const ts = c.techs || [];
+  return '<div class="mcat">Techs &amp; knockdowns</div>' + (ts.length ? TECH_ORDER.map((s) => {
+    const k = ts.filter((t) => t.state === s).length;
+    return k ? '<button type="button" class="row" data-tech="' + s + '"><span class="nm">' + esc(TECH_LABEL[s]) +
+      '</span><span class="n">' + k + "</span></button>" : "";
+  }).join("") : '<div class="sum">none</div>');
 }
 // highlight the use the current frame is in
 function markMovesFrame() {
@@ -1159,6 +1684,13 @@ function movesCsv() {
       tot.uses += n; tot.hits += g.hits; for (const k of ["hurtbox", "shield", "parry", "whiff"]) tot[k] += g.n[k];
     }
     rows.push([nameOf(c), c.character, "(all moves)", tot.uses, tot.hits, pct(tot.hits, tot.uses), tot.hurtbox, tot.shield, tot.parry, tot.whiff, ""]);
+    // techs and knockdowns (computeTechs): the count, and each time as "frame clock then <next state>"
+    const clk = (f) => f + (R.clock_cs && R.clock_cs[f] != null ? " " + fmtClock(R.clock_cs[f]) : "");
+    for (const s of TECH_ORDER) {
+      const ts = (c.techs || []).filter((t) => t.state === s);
+      if (ts.length) rows.push([nameOf(c), c.character, TECH_LABEL[s], ts.length, "", "", "", "", "", "",
+        ts.map((t) => clk(t.start) + (t.why ? " (" + t.why.text + ")" : "") + (t.next ? " then " + t.next : "")).join("; ")]);
+    }
   }
   return rows.map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
 }
@@ -1172,14 +1704,17 @@ $("movesdl").addEventListener("click", (e) => {
 });
 $("movechars").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-i]"); if (!b) return;
-  movesCi = +b.dataset.i; movesAtk = null; renderMoves();
+  movesCi = +b.dataset.i; movesAtk = null; movesTech = null; renderMoves();
 });
 $("movelist").addEventListener("click", (e) => {
   const chip = e.target.closest("button[data-filter]");
   if (chip) { movesFilter = chip.dataset.filter; renderMoves(); return; }
   const r = e.target.closest(".row"); if (!r) return;
-  if (r.dataset.back) { movesAtk = null; renderMoves(); $("movelist").scrollTop = 0; }
-  else if (r.dataset.atk != null) { movesAtk = r.dataset.atk; renderMoves(); $("movelist").scrollTop = 0; }
+  const list = $("movelist");
+  // back to all moves at the place in the list it was left from
+  if (r.dataset.back) { movesAtk = null; movesTech = null; renderMoves(); list.scrollTop = movesScroll; }
+  else if (r.dataset.atk != null) { movesScroll = list.scrollTop; movesAtk = r.dataset.atk; renderMoves(); list.scrollTop = 0; }
+  else if (r.dataset.tech != null) { movesScroll = list.scrollTop; movesTech = r.dataset.tech; renderMoves(); list.scrollTop = 0; }
   else if (r.dataset.f != null) { togglePlay(false); setFrame(+r.dataset.f); }
 });
 
@@ -1235,7 +1770,8 @@ function draw() {
   drawSlipstreams(T, d, W, H, stage);
   // characters: silhouette (from chars/<name>.js), ECB diamond, hitboxes
   const showSil = $("showSil").checked, showEcb = $("showEcb").checked, showHurt = $("showHurt").checked,
-    showHit = $("showHit").checked, showAnim = $("showAnim").checked, showInd = $("showInd").checked;
+    showHit = $("showHit").checked, showAnim = $("showAnim").checked, showInd = $("showInd").checked,
+    showTech = $("showTech").checked;
   const hitLabels = [];
   // Drawn in layers, not one character at a time: bodies, then hurtboxes, then (after
   // the articles) hitboxes, then labels, so a hitbox is never covered by the other
@@ -1351,6 +1887,18 @@ function draw() {
         const tx = "FLINCH" + (fl === "FlinchHeavy" ? " (heavy)" : " (light)"), tw = ctx.measureText(tx).width;
         ctx.fillStyle = "rgba(20,24,30,0.8)"; ctx.fillRect(nx - 4 * d, ny - 11 * d, tw + 8 * d, 15 * d);
         ctx.fillStyle = "#ffcf5a"; ctx.fillText(tx, nx, ny);
+        ctx.textAlign = "center";
+      }
+      // tech / knockdown (the "techs" toggle): the replay's State is one of the Tech states,
+      // or the character is in a knockdown (computeTechs)
+      const tk = showTech && !fl ? techAt(c, frame) : null;
+      if (tk) {
+        ctx.font = 600 + " " + 13 * d + "px system-ui, sans-serif";
+        const nx = T.X(x) + ctx.measureText(nameTx).width / 2 + 8 * d;
+        ctx.font = 700 + " " + 11 * d + "px system-ui, sans-serif"; ctx.textAlign = "left";
+        const tx = TECH_LABEL[tk.state].toUpperCase() + (tk.why ? " · " + tk.why.short : ""), tw = ctx.measureText(tx).width;
+        ctx.fillStyle = "rgba(20,24,30,0.8)"; ctx.fillRect(nx - 4 * d, ny - 11 * d, tw + 8 * d, 15 * d);
+        ctx.fillStyle = tk.state === "KnockdownStart" ? "#ff8f7a" : "#7fd6ff"; ctx.fillText(tx, nx, ny);
         ctx.textAlign = "center";
       }
     }
@@ -2255,6 +2803,7 @@ function buildHud() {
   mb.setAttribute("aria-pressed", String(movesOpen));
   mb.addEventListener("click", () => toggleMoves());
   hud.appendChild(mb); hud.classList.add("hasmoves");
+  hud.classList.toggle("showtech", $("showTech").checked);   // the cards' tech line
   R.characters.filter((c) => !c.ownerChar).forEach((c, ci) => {
     const col = slotColor(c.slot);
     const card = document.createElement("div"); card.className = "pcard";
@@ -2263,8 +2812,11 @@ function buildHud() {
       '<div class="pinfo"><div class="pname"><button class="swatch" title="Change this player\'s colour" style="background:' + col + '"></button>' +
       '<span style="color:' + col + '">' + esc(nameOf(c)) + '</span></div>' +
       '<div class="pchar">' + esc(c.character) + " · slot " + (c.slot + 1) + '</div>' +
-      '<div class="pdmg">0%</div><div class="stocks"></div></div>' +
-      '<div class="pmid"><canvas width="336" height="168"></canvas><div class="anim"></div><div class="anim lastdi"></div><div class="anim res"></div></div>' +
+      '<div class="pdmg">0%</div><div class="stocks"></div>' +
+      // the game HUD's cooldown icon (cooldownHudAt), for the characters that have one
+      '<div class="cdhud" hidden></div></div>' +
+      '<div class="pmid"><canvas width="336" height="168"></canvas><div class="anim"></div><div class="anim lastdi"></div><div class="anim res"></div>' +
+      '<div class="anim tech"><span class="tmeter"><i></i></span><span class="tt"></span></div></div>' +
       '<div class="btns">' + BUTTONS.map(([l, , parts, ov]) => parts
         ? '<span class="split" title="' + esc(l) + '">' + parts.map(([pl, , pt]) => '<i title="' + esc(pt) + '">' + pl + "</i>").join("") +
           (ov ? '<b class="ov">' + ov + "</b>" : "") + "</span>"
@@ -2273,6 +2825,8 @@ function buildHud() {
     card.querySelector(".swatch").onclick = (e) => { e.stopPropagation(); openColorPicker(c, e.currentTarget); };
     hudEls.push({ c, col, dmg: card.querySelector(".pdmg"), stocks: card.querySelector(".stocks"),
       cv: card.querySelector("canvas"), anim: card.querySelector(".anim"), lastdi: card.querySelector(".lastdi"), res: card.querySelector(".res"),
+      tech: card.querySelector(".tech"), techFill: card.querySelector(".tmeter i"), techText: card.querySelector(".tech .tt"),
+      cd: cdSetup(card, c),
       lights: lightList(card) });
   });
 }
@@ -2343,10 +2897,18 @@ function updateHud() {
     const a = animAt(c, f);
     const stv = c.state[f];
     const stName = stv == null ? "-" : ((R.character_states || RR.CHARACTER_STATES || {})[stv] || "state " + stv);
-    h.anim.textContent = a == null ? stName : shortAnim(R.animations[a]) + "  ·  " + stName;
     const last = (c.hits || []).filter((ev) => ev.e <= f).pop();
-    h.lastdi.textContent = last ? "last DI (frame " + last.e + "): " + last.label : "";
-    h.res.textContent = resourcesText(c, f);
+    // (title: the whole line on hover, since a long one is cut off)
+    h.anim.textContent = h.anim.title = a == null ? stName : shortAnim(R.animations[a]) + "  ·  " + stName;
+    h.lastdi.textContent = h.lastdi.title = last ? "last DI (frame " + last.e + "): " + last.label : "";
+    h.res.textContent = h.res.title = resourcesText(c, f);
+    // tech timer (the "techs" toggle): the bar is TechLockoutTimer out of 39, blue while a
+    // tech is possible (above 20), grey in the lockout
+    const tl = techLine(c, f);
+    h.tech.className = "anim tech " + tl.phase; h.tech.title = tl.text;
+    h.techText.textContent = tl.text;
+    h.techFill.style.width = (100 * Math.min(tl.v, 39) / 39).toFixed(1) + "%";
+    for (const e of h.cd || []) hudUpdate(c, e, f);
     // "press" outline: the replay's InputsPressed, or the first frame an input is held
     // (InputsPressed misses many of them, e.g. shield bindings, full hop, walk, taunts)
     const held = c.inputs[f] || 0, pressed = (c.pressed[f] || 0) | (held & ~(f > 0 ? c.inputs[f - 1] || 0 : 0));
@@ -2532,11 +3094,13 @@ $("optbtn").onclick = () => {
 })();
 $("scrub").oninput = (e) => { setFrame(Number(e.target.value)); };
 // overlay toggles (remembered per browser when storage is available)
-for (const id of ["follow", "showSil", "showHurt", "showEcb", "showHit", "showDI", "showInd", "showAnim", "showOnline", "showBlast"]) {
+for (const id of ["follow", "showSil", "showHurt", "showEcb", "showHit", "showDI", "showInd", "showTech", "showAnim", "showOnline", "showBlast"]) {
   try { const v = localStorage.getItem("rr." + id); if (v !== null) $(id).checked = v === "1"; } catch (_) {}
   $(id).onchange = () => {
     try { localStorage.setItem("rr." + id, $(id).checked ? "1" : "0"); } catch (_) {}
     if (id === "showOnline" && R) { buildHud(); buildTicks(); updateHud(); }   // names on cards and ticks
+    if (id === "showTech") $("hud").classList.toggle("showtech", $("showTech").checked);
+    if (id === "showTech" && R) buildTicks();
     draw();
   };
 }
